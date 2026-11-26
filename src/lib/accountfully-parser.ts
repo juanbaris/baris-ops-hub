@@ -41,6 +41,7 @@ const PNL_MAP: Record<string, string> = {
   "Returns / Refunds": "returns_refunds",
   "Shipping & QTY Variances": "shipping_qty_var",
   "Product Costs": "product_costs",
+  "Inventory Adjustments": "inventory_adjustments", // ← ADDED
   "Freight In": "freight_in",
   "Freight Out": "freight_out_actual",
   "Merchant Account Fees": "merchant_fees",
@@ -91,7 +92,7 @@ const DEDUCTION_KEYS = new Set([
 // Cost/Expense keys: come POSITIVE from Accountfully PDF → ALWAYS negate (v = -v)
 // Credits (negative in PDF, e.g. trade show refund) get negated to positive = correct
 const COST_KEYS = new Set([
-  "product_costs", "freight_in", "freight_out_actual",
+  "product_costs", "inventory_adjustments", "freight_in", "freight_out_actual", // ← ADDED inventory_adjustments
   "merchant_fees", "warehouse_fulfillment", "broker_commissions", "slotting_fees",
   "demos_merchandising", "digital_social", "events_tradeshows", "printing_promotional",
   "product_samples", "bank_charges", "dues_subscriptions", "rent", "utilities",
@@ -357,7 +358,7 @@ function buildSummary(pnl: Record<string, number>) {
     + (pnl.trade_spend ?? 0) + (pnl.unfi_allowance ?? 0) + (pnl.returns_refunds ?? 0)
     + (pnl.shipping_qty_var ?? 0);
   const ns = gs + deductions;
-  const cogs = (pnl.product_costs ?? 0);
+  const cogs = (pnl.product_costs ?? 0) + (pnl.inventory_adjustments ?? 0); // ← ADDED inventory_adjustments
   const logistics = (pnl.freight_in ?? 0) + (pnl.freight_out_actual ?? 0)
     + (pnl.merchant_fees ?? 0) + (pnl.warehouse_fulfillment ?? 0);
   const gm = ns + cogs + logistics; // gross margin (ns is positive, cogs/logistics negative)
