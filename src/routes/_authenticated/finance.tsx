@@ -337,7 +337,7 @@ async function recalcAssumptionsFromActuals(actuals: Record<string, any>) {
     const d = row.pnl_detail ?? {};
     const gross = Number(d.sales_product ?? 0) + Number(d.shipping_income ?? 0);
     const units = Number(row.units_sold ?? 0);
-    const cogs = Math.abs(Number(d.product_costs ?? 0));
+    const cogs = Math.abs(Number(d.product_costs ?? 0)) + Math.abs(Number(d.inventory_adjustments ?? 0));
     const logistics = Math.abs(Number(d.freight_in ?? 0)) + Math.abs(Number(d.freight_out_actual ?? 0))
       + Math.abs(Number(d.merchant_fees ?? 0)) + Math.abs(Number(d.warehouse_fulfillment ?? 0));
     const deductions = Math.abs(Number(d.consumer_returns ?? 0)) + Math.abs(Number(d.distributor_fees ?? 0))
@@ -626,6 +626,7 @@ const PL_ROWS: PLRow[] = [
       {id:"payment_terms",parentId:"g-disc",label:"Payment Terms",kind:"item",indent:2,actualKey:"payment_terms",forecastFn:(c)=>c.dedByLine?.payment_terms ?? -c.grossSales*c.deductionPct*0.04},
       {id:"promos",parentId:"g-disc",label:"Promos",kind:"item",indent:2,actualKey:"promos",forecastFn:(c)=>c.dedByLine?.promos ?? -c.grossSales*c.deductionPct*0.60},
       {id:"unfi_allowance",parentId:"g-disc",label:"UNFI Allowance",kind:"item",indent:2,actualKey:"unfi_allowance",forecastFn:(c)=>c.dedByLine ? 0 : -c.grossSales*c.deductionPct*0.05},
+      {id:"trade_spend",parentId:"g-disc",label:"Trade Spend",kind:"item",indent:2,actualKey:"trade_spend",forecastFn:(c)=>c.dedByLine?.trade_spend ?? 0},
       {id:"t-disc",parentId:"g-disc",label:"Total Discounts",kind:"total",indent:2},
     {id:"returns_refunds",parentId:"g-4500",label:"Returns / Refunds",kind:"item",indent:1,actualKey:"returns_refunds",forecastFn:()=>0},
     {id:"shipping_qty_var",parentId:"g-4500",label:"Shipping & QTY Variances",kind:"item",indent:1,actualKey:"shipping_qty_var",forecastFn:()=>0},
@@ -635,6 +636,7 @@ const PL_ROWS: PLRow[] = [
   {id:"s-cogs",label:"COST OF GOODS SOLD",kind:"section",indent:0},
   {id:"g-5000",label:"5000 · Cost of goods sold",kind:"group",indent:0},
     {id:"product_costs",parentId:"g-5000",label:"Product Costs",kind:"item",indent:1,actualKey:"product_costs",forecastFn:(c)=>c.cogsK ?? -(c.unitsSold*c.cogsPerUnit)/1000},
+    {id:"inventory_adjustments",parentId:"g-5000",label:"Inventory Adjustments",kind:"item",indent:1,actualKey:"inventory_adjustments",forecastFn:()=>0},
     {id:"t-5000",parentId:"g-5000",label:"Total 5000",kind:"total",indent:1,forecastFn:(c)=>c.cogsK ?? -(c.unitsSold*c.cogsPerUnit)/1000},
   {id:"g-6000",label:"6000 · Logistics & Fulfillment",kind:"group",indent:0},
     {id:"freight_in",parentId:"g-6000",label:"Freight In",kind:"item",indent:1,actualKey:"freight_in",forecastFn:(c)=>-c.grossSales*c.logisticsPct*0.06},
@@ -1193,7 +1195,7 @@ export function PNLTab({ realMonths, actuals, actualOnly, pnlOverrides, onPnlOve
           const ctx = buildContext(idx);
           const aGross = ((d.sales_product ?? 0) + (d.shipping_income ?? 0)) / 1000;
           const aDed = ((d.consumer_returns ?? 0) + (d.distributor_fees ?? 0) + (d.dsd_programs ?? 0) + (d.kehe_allowance ?? 0) + (d.payment_terms ?? 0) + (d.promos ?? 0) + (d.trade_spend ?? 0) + (d.unfi_allowance ?? 0) + (d.returns_refunds ?? 0) + (d.shipping_qty_var ?? 0)) / 1000;
-          const aNet = aGross + aDed; const aCogs = (d.product_costs ?? 0) / 1000;
+          const aNet = aGross + aDed; const aCogs = ((d.product_costs ?? 0) + (d.inventory_adjustments ?? 0)) / 1000;
           const aLog = ((d.freight_in ?? 0) + (d.freight_out_actual ?? 0) + (d.merchant_fees ?? 0) + (d.warehouse_fulfillment ?? 0)) / 1000;
           const aGP = aNet + aCogs + aLog;
           const aSell = ((d.broker_commissions ?? 0) + (d.slotting_fees ?? 0)) / 1000;
@@ -1506,7 +1508,7 @@ function buildFinanceForecast(
   const netIncomeReal = (i: number): number|null => {
     const d = pnlAt(i); if (!d) return null;
     const inc = ['sales_product','shipping_income','consumer_returns','distributor_fees','dsd_programs','kehe_allowance','payment_terms','promos','unfi_allowance','returns_refunds','shipping_qty_var','trade_spend'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
-    const cogs = ['product_costs','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
+    const cogs = ['product_costs','inventory_adjustments','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
     const exp = ['broker_commissions','slotting_fees','demos_merchandising','digital_social','events_tradeshows','printing_promotional','product_samples','bank_charges','dues_subscriptions','rent','utilities','insurance','meals_entertainment','office_supplies','contractors','payroll_processing','payroll_taxes','salaries_operations','accounting_finance','business_consultation','legal_fees','quality_rd','taxes_licenses','car_rental_uber','flights','hotel','uncategorized','vehicle_expenses'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
     return (inc + cogs + exp + Number(d.other_income ?? 0)) / 1000;
   };
@@ -1678,7 +1680,7 @@ function buildFinanceForecast(
       grossSales = (Number(d.sales_product ?? 0) + Number(d.shipping_income ?? 0))/1000;
       deductions = ['consumer_returns','distributor_fees','dsd_programs','kehe_allowance','payment_terms','promos','unfi_allowance','returns_refunds','shipping_qty_var','trade_spend'].reduce((s,k)=>s+Number(d[k] ?? 0),0)/1000;
       netSales = grossSales + deductions;
-      cogsTotal = ['product_costs','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0)/1000;
+      cogsTotal = ['product_costs','inventory_adjustments','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0)/1000;
       grossMargin = netSales + cogsTotal;
       sgaTot = ['broker_commissions','slotting_fees','demos_merchandising','digital_social','events_tradeshows','printing_promotional','product_samples','bank_charges','dues_subscriptions','rent','utilities','insurance','meals_entertainment','office_supplies','contractors','payroll_processing','payroll_taxes','salaries_operations','accounting_finance','business_consultation','legal_fees','quality_rd','taxes_licenses','car_rental_uber','flights','hotel','uncategorized','vehicle_expenses'].reduce((s,k)=>s+Number(d[k] ?? 0),0)/1000;
       ebitda = grossMargin + sgaTot; // NOI; other_income handled in netIncome
@@ -2679,7 +2681,7 @@ function EBITDATab({ actuals }: { actuals: Record<string, any> }) {
   const realNI = (i: number): number|null => {
     const d = actuals[PERIODS[i]]?.pnl_detail; if (!d) return null;
     const inc = ['sales_product','shipping_income','consumer_returns','distributor_fees','dsd_programs','kehe_allowance','payment_terms','promos','unfi_allowance','returns_refunds','shipping_qty_var','trade_spend'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
-    const cg = ['product_costs','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
+    const cg = ['product_costs','inventory_adjustments','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
     const ex = ['broker_commissions','slotting_fees','demos_merchandising','digital_social','events_tradeshows','printing_promotional','product_samples','bank_charges','dues_subscriptions','rent','utilities','insurance','meals_entertainment','office_supplies','contractors','payroll_processing','payroll_taxes','salaries_operations','accounting_finance','business_consultation','legal_fees','quality_rd','taxes_licenses','car_rental_uber','flights','hotel','uncategorized','vehicle_expenses'].reduce((s,k)=>s+Number(d[k] ?? 0),0);
     return (inc + cg + ex + Number(d.other_income ?? 0)) / 1000;
   };
@@ -2711,7 +2713,7 @@ function EBITDATab({ actuals }: { actuals: Record<string, any> }) {
       const gross = realLine(i, ['sales_product','shipping_income']);
       const ded = realLine(i, ['consumer_returns','distributor_fees','dsd_programs','kehe_allowance','payment_terms','promos','unfi_allowance','returns_refunds','shipping_qty_var','trade_spend']);
       const net = gross + ded;
-      const cogsTotal = realLine(i, ['product_costs','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment']);
+      const cogsTotal = realLine(i, ['product_costs','inventory_adjustments','freight_in','freight_out_actual','merchant_fees','warehouse_fulfillment']);
       const gp = net + cogsTotal;
       const ni = realNI(i) ?? 0;
       return { gross, ded, net, cogsTotal, gp, sga: ni - gp, ebitda: ni, real: true };
@@ -3262,6 +3264,7 @@ function FinancePage() {
           { key: "returns_refunds", label: "Returns / Refunds" },
           { key: "shipping_qty_var", label: "Shipping & QTY Variances" },
           { key: "product_costs", label: "Product Costs", section: "COGS" },
+          { key: "inventory_adjustments", label: "Inventory Adjustments" },
           { key: "freight_in", label: "Freight In", section: "LOGISTICS" },
           { key: "freight_out_actual", label: "Freight Out" },
           { key: "merchant_fees", label: "Merchant Account Fees" },
