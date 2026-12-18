@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/baris-agent")({
         const apiKey = process.env["ANTHROPIC_API_KEY"];
         const supabaseUrl = process.env["SUPABASE_URL"];
         const anonKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
-        const model = process.env["AGENT_MODEL"] ?? "claude-sonnet-4-5";
+        const model = process.env["AGENT_MODEL"] ?? "claude-sonnet-4-6";
         if (!apiKey) return json({ error: "Falta ANTHROPIC_API_KEY." }, 500);
         if (!supabaseUrl || !anonKey) return json({ error: "Backend no configurado." }, 500);
 
