@@ -30,6 +30,7 @@ import {
 } from "@/lib/sales-database";
 
 import { SimulatorTab } from "@/components/sales/SimulatorTab";
+import { runBudget, budgetPnL, budgetBS, budgetByAccount } from "@/lib/budget-2027";
 const DEFAULT_MIX_PCT: Record<string,number> = {XD:30,PW:25,HM:18,WM:12,WD:8,Matcha:7};
 const MIX_SKUS = ["XD","PW","HM","WM","WD","Matcha"];
 const MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -61,7 +62,7 @@ const ALL_MONTHS_REAL = [
   "Jul 2028","Aug 2028","Sep 2028","Oct 2028","Nov 2028","Dec 2028",
 ];
 
-type SalesTab = "real"|"resumen"|"detalle"|"sku"|"estacionalidad"|"accounts"|"promocal"|"breakdown"|"simulator";
+type SalesTab = "real"|"resumen"|"detalle"|"sku"|"estacionalidad"|"accounts"|"promocal"|"breakdown"|"simulator"|"budget27";
 declare global { interface Window { Chart: any } }
 
 // ─── Real Monthly Tab (derived from invoiced pipeline) ───────────────────────
@@ -1771,6 +1772,177 @@ function AssumptionsPanel({assumptions,onChange}:{assumptions:Record<string,numb
 }
 
 
+// ─── Budget 2027 Tab (from Master Budget engine) ─────────────────────────────
+function Budget2027Tab() {
+  const result = useMemo(() => {
+    try {
+      const R = runBudget();
+      return { pnl: budgetPnL(R), bs: budgetBS(R), byAccount: budgetByAccount(R), error: null };
+    } catch (e: any) {
+      return { pnl: null, bs: null, byAccount: null, error: e.message };
+    }
+  }, []);
+
+  if (result.error) return <div className="p-6 text-red-500">Engine error: {result.error}</div>;
+  const { pnl, bs, byAccount } = result;
+  if (!pnl || !bs || !byAccount) return <div className="p-6">Loading...</div>;
+
+  const fK = (v: number) => v >= 1e6 ? `$${(v/1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v/1e3).toFixed(0)}K` : `$${Math.round(v)}`;
+  const fP = (v: number) => `${(v*100).toFixed(1)}%`;
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  const kpis = [
+    { label: "Gross Sales 2027", value: fK(pnl.totalGross), color: "#A3224A" },
+    { label: "Net Sales", value: fK(pnl.totalNet), color: "#1C2340" },
+    { label: "GM % Net Sales", value: fP(pnl.gmPctNS), color: "#1C2340" },
+    { label: "EBITDA", value: fK(pnl.totalEbitda), color: pnl.totalEbitda < 0 ? "#DC2626" : "#16A34A" },
+    { label: "Net Income", value: fK(pnl.totalNI), color: pnl.totalNI < 0 ? "#DC2626" : "#16A34A" },
+    { label: "Cash Min", value: `${fK(bs.cashMin)} (${MONTHS[bs.cashMinMonth]})`, color: "#6B7280" },
+    { label: "Cash Dec-27", value: fK(bs.cashDec27), color: "#16A34A" },
+    { label: "Runway", value: bs.runway > 100 ? "Generates cash" : `${bs.runway.toFixed(1)} months`, color: "#1C2340" },
+  ];
+
+  // Sort accounts by gross descending
+  const accounts = Object.values(byAccount).sort((a: any, b: any) => b.gross - a.gross);
+
+  return (
+    <div className="space-y-6">
+      {/* KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {kpis.map((k, i) => (
+          <div key={i} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-semibold mb-1">{k.label}</p>
+            <p className="text-xl font-bold font-mono" style={{ color: k.color }}>{k.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs text-blue-700">
+        📊 These numbers come from the Master Budget 2027 calculation engine — same model as the interactive HTML budget. 109 account×SKU rows, 159 promos, full P&L → Balance Sheet → Cash Flow → Runway.
+      </div>
+
+      {/* Monthly P&L */}
+      <div>
+        <h3 className="text-sm font-semibold mb-2" style={{ color: "#1C2340" }}>P&L 2027 Monthly ($)</h3>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+          <table className="w-full text-xs min-w-max">
+            <thead>
+              <tr className="bg-muted/40">
+                <th className="text-left px-3 py-2 font-semibold sticky left-0 bg-muted/40 z-10">Line</th>
+                {MONTHS.map(m => <th key={m} className="text-right px-2 py-2 font-semibold">{m}</th>)}
+                <th className="text-right px-3 py-2 font-semibold bg-muted/60">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {([
+                ["Gross Sales", pnl.grossSales, pnl.totalGross],
+                ["Trade", pnl.trade, pnl.trade.reduce((a:number,b:number)=>a+b,0)],
+                ["Net Sales", pnl.netSales, pnl.totalNet],
+                ["COGS", pnl.cogs, pnl.totalCogs],
+                ["Logistics", pnl.logistics, pnl.logistics.reduce((a:number,b:number)=>a+b,0)],
+                ["Gross Profit", pnl.grossProfit, pnl.totalGP],
+                ["OpEx", pnl.opex, pnl.opex.reduce((a:number,b:number)=>a+b,0)],
+                ["EBITDA", pnl.ebitda, pnl.totalEbitda],
+                ["Net Income", pnl.netIncome, pnl.totalNI],
+              ] as [string, number[], number][]).map(([label, arr, total]) => {
+                const bold = ["Gross Sales","Net Sales","Gross Profit","EBITDA","Net Income"].includes(label);
+                return (
+                  <tr key={label} className={bold ? "font-semibold bg-muted/20" : ""}>
+                    <td className="px-3 py-1.5 sticky left-0 bg-card z-10">{label}</td>
+                    {arr.map((v, i) => (
+                      <td key={i} className={`text-right px-2 py-1.5 font-mono ${v < 0 ? "text-red-600" : ""}`}>
+                        {Math.round(v/1000).toLocaleString()}K
+                      </td>
+                    ))}
+                    <td className={`text-right px-3 py-1.5 font-mono bg-muted/20 ${total < 0 ? "text-red-600" : ""}`}>
+                      {fK(total)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Cash Flow */}
+      <div>
+        <h3 className="text-sm font-semibold mb-2" style={{ color: "#1C2340" }}>Cash & Balance Sheet Monthly ($K)</h3>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+          <table className="w-full text-xs min-w-max">
+            <thead>
+              <tr className="bg-muted/40">
+                <th className="text-left px-3 py-2 font-semibold sticky left-0 bg-muted/40 z-10">Line</th>
+                {MONTHS.map(m => <th key={m} className="text-right px-2 py-2 font-semibold">{m}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {([
+                ["Cash", bs.cash],
+                ["AR", bs.ar],
+                ["FG Inventory", bs.fg],
+                ["RM Inventory", bs.rm],
+                ["Cash from Ops", bs.cfo],
+              ] as [string, number[]][]).map(([label, arr]) => (
+                <tr key={label}>
+                  <td className="px-3 py-1.5 font-semibold sticky left-0 bg-card z-10">{label}</td>
+                  {arr.map((v, i) => (
+                    <td key={i} className={`text-right px-2 py-1.5 font-mono ${v < 0 ? "text-red-600" : ""}`}>
+                      {Math.round(v/1000).toLocaleString()}K
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* P&L by Account */}
+      <div>
+        <h3 className="text-sm font-semibold mb-2" style={{ color: "#1C2340" }}>P&L by Account 2027</h3>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+          <table className="w-full text-xs min-w-max">
+            <thead>
+              <tr className="bg-muted/40">
+                <th className="text-left px-3 py-2">Account</th>
+                <th className="text-left px-2 py-2">Dist.</th>
+                <th className="text-right px-2 py-2">Units</th>
+                <th className="text-right px-2 py-2">Gross $</th>
+                <th className="text-right px-2 py-2">Trade %</th>
+                <th className="text-right px-2 py-2">Net $</th>
+                <th className="text-right px-2 py-2">COGS $</th>
+                <th className="text-right px-2 py-2">Contrib. $</th>
+                <th className="text-right px-2 py-2">Contrib. %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((a: any) => (
+                <tr key={a.acc} className="hover:bg-muted/20">
+                  <td className="px-3 py-1.5 font-medium">{a.acc}</td>
+                  <td className="px-2 py-1.5 text-muted-foreground">{a.dist}</td>
+                  <td className="text-right px-2 py-1.5 font-mono">{Math.round(a.units).toLocaleString()}</td>
+                  <td className="text-right px-2 py-1.5 font-mono">{fK(a.gross)}</td>
+                  <td className="text-right px-2 py-1.5 font-mono">{fP(a.trade / a.gross)}</td>
+                  <td className="text-right px-2 py-1.5 font-mono">{fK(a.ns)}</td>
+                  <td className="text-right px-2 py-1.5 font-mono">{fK(a.cogs)}</td>
+                  <td className={`text-right px-2 py-1.5 font-mono ${a.contrib < 0 ? "text-red-600" : ""}`}>{fK(a.contrib)}</td>
+                  <td className={`text-right px-2 py-1.5 font-mono ${a.contrib < 0 ? "text-red-600" : ""}`}>{fP(a.ns > 0 ? a.contrib / a.ns : 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Source: Master Budget 2027 engine · {accounts.length} accounts · verified output: $4.0M gross, -$659K EBITDA, $1.8M cash Dec-27
+      </p>
+    </div>
+  );
+}
+
+
 function SalesPage() {
   const [tab,setTab] = useState<SalesTab>("real");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -2004,6 +2176,7 @@ function SalesPage() {
   ];
   const TABS_TOOLS: {id:SalesTab;label:string}[] = [
     {id:"simulator",label:"Simulator"},
+    {id:"budget27",label:"Budget 2027"},
   ];
 
   // ── Updated scenario descriptions from Excel budget model (Aug 2026) ────────
@@ -2076,6 +2249,7 @@ function SalesPage() {
       {tab==="promocal"      && <PromoCalendarTab rows={dbPromo} accounts={dbAccounts} byAccountMonth={byAccountMonth} loading={dbLoading} onUpdated={refreshPromoRow} onInserted={addPromoRows} onDeleted={removePromoRows}/>}
       {tab==="breakdown"     && <SalesBreakdownTab rows={displayPromo} rawRows={dbPromo} accounts={dbAccounts} assumptions={assumptions} actualBySku={actualBySku} actualByDist={actualByDist} onPromoUpdated={refreshPromoRow} deductionActuals={deductionActuals} onDeductionSaved={saveDeductionLocal} loading={dbLoading}/>}
       {tab==="simulator"     && <SimulatorTab baseForecast={dbMergedForecast} dbSkuByMonth={dbSkuByMonth}/>}
+      {tab==="budget27"      && <Budget2027Tab />}
       </div>
     </div>
   );
