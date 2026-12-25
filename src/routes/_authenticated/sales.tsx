@@ -1787,7 +1787,11 @@ function Budget2027Tab() {
   const { pnl, bs, byAccount } = result;
   if (!pnl || !bs || !byAccount) return <div className="p-6">Loading...</div>;
 
-  const fK = (v: number) => v >= 1e6 ? `$${(v/1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v/1e3).toFixed(0)}K` : `$${Math.round(v)}`;
+  const fK = (v: number) => {
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    return abs >= 1e6 ? `${sign}$${(abs/1e6).toFixed(2)}M` : abs >= 1e3 ? `${sign}$${(abs/1e3).toFixed(0)}K` : `${sign}$${Math.round(abs)}`;
+  };
   const fP = (v: number) => `${(v*100).toFixed(1)}%`;
   const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 

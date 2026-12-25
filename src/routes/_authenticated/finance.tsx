@@ -7,6 +7,7 @@ import { forecastFromState, type Scenario } from "@/lib/sales-forecast";
 import { fetchSalesAccounts, fetchPromoCalendar, aggregatePromoCalendar, shiftPromoOneMonthEarlier, discountsByDistributorMonth, totalDiscountRow, fetchAssumptions, cogsOf, EXTENDED_SKUS, type DbMonthAgg } from "@/lib/sales-database";
 import { RunwayTab } from "@/components/runway/runway-tab";
 import { parseAccountfullyPdf } from "@/lib/accountfully-parser";
+import { runBudget, budgetPnL, budgetBS } from "@/lib/budget-2027";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type PendingPaymentItem = { id: string; name: string; amounts: Record<number, number> };
@@ -69,17 +70,37 @@ const BUDGET = {
   ebitda:      [-44,-156,-78,-60,-7,-47,-46,-19,-42,-15,-18,-23],
 };
 
-// Budget 2027 (from Master Budget 2027, $K)
-const BUDGET_2027 = {
-  gross_sales: [168.86,338.08,289.29,353.01,432.60,417.02,400.41,343.20,435.53,304.19,267.03,258.59],
-  net_sales:   [140.69,287.44,234.41,277.01,354.68,316.02,256.22,224.18,355.00,218.69,126.25,202.75],
-  ebitda:      [-58.60,-5.40,-93.89,-88.29,-12.36,-52.75,-85.54,-57.14,-9.52,-59.34,-110.33,-26.12],
-  net_income:  [-64.53,-10.78,-95.72,-84.34,-8.72,-48.62,-81.68,-52.55,-5.29,-54.60,-106.26,-21.90],
-  cogs:        [92.31,179.43,154.87,188.18,226.48,216.62,207.10,177.26,225.04,157.02,137.83,133.61],
-  logistics:   [31.19,40.02,29.83,35.69,43.05,38.25,41.38,33.20,39.65,32.08,27.93,25.33],
-  gross_profit:[17.19,67.99,49.72,53.14,85.16,61.15,7.74,13.72,90.31,29.59,-39.51,43.81],
-  cash:        [632.27,472.78,1562.92,1545.35,1617.70,1665.97,1686.26,1716.18,1725.56,1783.13,1734.19,1798.84],
-};
+// Budget 2027 (computed from Master Budget engine, $K)
+const BUDGET_2027 = (() => {
+  try {
+    const R = runBudget();
+    const pnl = budgetPnL(R);
+    const bs = budgetBS(R);
+    const toK = (arr: number[]) => arr.map(v => Math.round(v / 10) / 100); // dollars → $K with 2 decimals
+    return {
+      gross_sales: toK(pnl.grossSales),
+      net_sales: toK(pnl.netSales),
+      ebitda: toK(pnl.ebitda),
+      net_income: toK(pnl.netIncome),
+      cogs: toK(pnl.cogs),
+      logistics: toK(pnl.logistics),
+      gross_profit: toK(pnl.grossProfit),
+      cash: toK(bs.cash),
+    };
+  } catch {
+    // Fallback if engine fails — same values as before
+    return {
+      gross_sales: [168.86,338.08,289.29,353.01,432.60,417.02,400.41,343.20,435.53,304.19,267.03,258.59],
+      net_sales:   [140.69,287.44,234.41,277.01,354.68,316.02,256.22,224.18,355.00,218.69,126.25,202.75],
+      ebitda:      [-58.60,-5.40,-93.89,-88.29,-12.36,-52.75,-85.54,-57.14,-9.52,-59.34,-110.33,-26.12],
+      net_income:  [-64.53,-10.78,-95.72,-84.34,-8.72,-48.62,-81.68,-52.55,-5.29,-54.60,-106.26,-21.90],
+      cogs:        [92.31,179.43,154.87,188.18,226.48,216.62,207.10,177.26,225.04,157.02,137.83,133.61],
+      logistics:   [31.19,40.02,29.83,35.69,43.05,38.25,41.38,33.20,39.65,32.08,27.93,25.33],
+      gross_profit:[17.19,67.99,49.72,53.14,85.16,61.15,7.74,13.72,90.31,29.59,-39.51,43.81],
+      cash:        [632.27,472.78,1562.92,1545.35,1617.70,1665.97,1686.26,1716.18,1725.56,1783.13,1734.19,1798.84],
+    };
+  }
+})();
 
 const sum = (arr: number[], from=0, to=12) => arr.slice(from,to).reduce((a,b)=>a+(b||0),0);
 const fmt = (n: number, dec=0) => {
