@@ -3032,16 +3032,6 @@ const CURRENT_OPS_MONTH_IDX = (() => {
   return idx >= 0 ? idx : 0;
 })();
 
-function defaultProductionPlan(): Record<string,number[]> {
-  return Object.fromEntries(SKUS.map(s=>[
-    s,
-    FORECAST_KEYS_OPS.map(key => {
-      const [year, month] = key.split("-");
-      return year === "2027" ? BUDGET_2027_PROD_SCHEDULE[s]?.[Number(month)-1] ?? 0 : 0;
-    }),
-  ]));
-}
-
 function buildOpsForecast(bySkuMonthKey: Record<string, Record<string, number>>, procSkuList?: string[]): Record<string, number[]> {
   const skuList = procSkuList ?? SKUS;
   return Object.fromEntries(skuList.map(sku => [
@@ -3951,7 +3941,15 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
   const [showSkuMins, setShowSkuMins] = useState(false);
   // ─── Production Plan: Supabase is source of truth, localStorage is unsaved draft ───
   const [manualProd, setManualProd] = useState<Record<string,number[]>>(
-    () => defaultProductionPlan()
+    () => Object.fromEntries(PROC_SKUS.map(s => {
+      const budgetMonths = BUDGET_2027_PROD_SCHEDULE[s];
+      return [s, FORECAST_KEYS_OPS.map((mk) => {
+        if (!budgetMonths) return 0;
+        const [yr, mo] = mk.split("-").map(Number);
+        if (yr === 2027 && mo >= 1 && mo <= 12) return budgetMonths[mo - 1] || 0;
+        return 0;
+      })];
+    }))
   );
   const [prodPlanDirty, setProdPlanDirty] = useState(false);
   const [prodPlanLoaded, setProdPlanLoaded] = useState(false);
@@ -3965,7 +3963,17 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
   useEffect(() => {
     (async () => {
       try {
-        let base = defaultProductionPlan();
+        // Pre-fill with Budget 2027 production schedule as default
+        let base = Object.fromEntries(PROC_SKUS.map(s => {
+          const budgetMonths = BUDGET_2027_PROD_SCHEDULE[s];
+          return [s, FORECAST_KEYS_OPS.map((mk) => {
+            if (!budgetMonths) return 0;
+            // Extract year and month from "2027-01" key
+            const [yr, mo] = mk.split("-").map(Number);
+            if (yr === 2027 && mo >= 1 && mo <= 12) return budgetMonths[mo - 1] || 0;
+            return 0;
+          })];
+        }));
         const { data } = await (supabase.from("ops_published" as any) as any).select("value, published_at").eq("key", "production_plan").maybeSingle();
         if (data?.value && typeof data.value === "object" && Object.keys(data.value).length > 0) {
           const raw = data.value as Record<string, number[]>;
@@ -4278,7 +4286,15 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
     setProdPlanDirty(true);
   }
   function clearAllManual(){
-    setManualProd(Object.fromEntries(dynamicProcSkus.map(s=>[s, FORECAST_MONTHS_OPS.map(()=>0)])));
+    setManualProd(Object.fromEntries(dynamicProcSkus.map(s => {
+      const budgetMonths = BUDGET_2027_PROD_SCHEDULE[s];
+      return [s, FORECAST_KEYS_OPS.map((mk) => {
+        if (!budgetMonths) return 0;
+        const [yr, mo] = mk.split("-").map(Number);
+        if (yr === 2027 && mo >= 1 && mo <= 12) return budgetMonths[mo - 1] || 0;
+        return 0;
+      })];
+    })));
     try { window.localStorage.removeItem("baris.ops.prodPlanDraft"); window.localStorage.removeItem(MANUAL_PROD_KEY); } catch {}
     setProdPlanDirty(true);
     toast.success("All production cleared");
