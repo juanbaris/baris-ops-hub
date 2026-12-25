@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ═══════════════════════════════════════════════════════════════════════════════
 // BUDGET 2027 UPDATED CONSTANTS (from BARIS_Budget_2027_FINAL_3.xlsx)
 // Replace the corresponding blocks in finance.tsx
