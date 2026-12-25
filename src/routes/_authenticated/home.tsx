@@ -8,6 +8,7 @@ import { StockHealthHeatmaps } from "@/components/stock-health-heatmaps";
 import { toast } from "sonner";
 import { useSalesForecast } from "@/hooks/use-sales-forecast";
 import { calcForecast } from "@/lib/sales-forecast";
+import { runBudget, budgetPnL, budgetBS } from "@/lib/budget-2027";
 
 type Order = Database["public"]["Tables"]["customer_orders"]["Row"];
 type FPMovement = Database["public"]["Tables"]["fp_movements"]["Row"];
@@ -411,6 +412,18 @@ function HomePage() {
   const openOrders = useMemo(() =>
     orders.filter(o => o.status !== "Invoiced").length, [orders]); // snapshot: all non-invoiced regardless of period
 
+  // ── Budget 2027 snapshot from engine ──────────────────────────────────────
+  const budget2027 = useMemo(() => {
+    try {
+      const R = runBudget();
+      const pnl = budgetPnL(R);
+      const bs = budgetBS(R);
+      return { pnl, bs, error: null };
+    } catch (e: any) {
+      return { pnl: null, bs: null, error: e.message };
+    }
+  }, []);
+
   // ── Current stock ────────────────────────────────────────────────────────────
   const currentStock = useMemo(() => {
     const s: Record<string, number> = {};
@@ -586,6 +599,33 @@ function HomePage() {
           value={String(openOrders)}
           sub="All non-invoiced POs" />
       </div>
+
+      {/* Budget 2027 Snapshot */}
+      {budget2027.pnl && budget2027.bs && (
+        <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3" style={{ backgroundColor: "#1C2340" }}>
+            <div className="flex items-center gap-2">
+              <span className="text-sm">📊</span>
+              <h3 className="text-sm font-bold text-white">Budget 2027 · Projection</h3>
+            </div>
+            <span className="text-[10px] text-gray-400">From Master Budget engine</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-border">
+            {[
+              { label: "Gross Sales", value: `$${(budget2027.pnl.totalGross / 1e6).toFixed(2)}M`, color: "#A3224A" },
+              { label: "Net Sales", value: `$${(budget2027.pnl.totalNet / 1e6).toFixed(2)}M`, color: "#1C2340" },
+              { label: "GM %", value: `${(budget2027.pnl.gmPctNS * 100).toFixed(1)}%`, color: "#1C2340" },
+              { label: "EBITDA", value: `${budget2027.pnl.totalEbitda < 0 ? '-' : ''}$${Math.abs(Math.round(budget2027.pnl.totalEbitda / 1000))}K`, color: budget2027.pnl.totalEbitda < 0 ? "#DC2626" : "#16A34A" },
+              { label: "Cash Dec-27", value: `$${(budget2027.bs.cashDec27 / 1e6).toFixed(2)}M`, color: "#16A34A" },
+            ].map((kpi, i) => (
+              <div key={i} className="bg-card px-4 py-3">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground font-semibold">{kpi.label}</p>
+                <p className="text-lg font-bold font-mono mt-0.5" style={{ color: kpi.color }}>{kpi.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Weekly Meeting section */}
       <div className="rounded-2xl overflow-hidden border border-border shadow-sm">
