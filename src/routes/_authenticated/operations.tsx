@@ -2648,22 +2648,25 @@ const BOM_DATA: Record<string, { lbs_per_case: number; ingredients: Record<strin
   WD:     { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 0.750, "Chocolate": 1.719, "Cocoa Butter": 0.029 } },
   WM:     { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 0.750, "Chocolate": 1.719, "Cocoa Butter": 0.029 } },
   Matcha: { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 1.125, "Chocolate": 1.322, "Matcha Powder": 0.022, "Cocoa Butter": 0.025 } },
+  DS:     { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 1.25, "Chocolate": 1.32 } },
+  VS:     { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 1.25, "Chocolate": 1.31 } },
+  CS:     { lbs_per_case: 2.5, ingredients: { "IQF Raspberry": 1.25, "Chocolate": 1.13 } },
 };
 
 const DEFAULT_PRICES: Record<string, number> = {
-  "IQF Raspberry":   2.91,
+  "IQF Raspberry":   2.89,
   "Chocolate":       3.80,
-  "Pistachio Paste": 9.50,
-  "Hazelnut Butter": 5.20,
-  "Matcha Powder":   15.00,
-  "Cocoa Butter":    6.00,
-  "Sea Salt":        0.50,
-  "Soy Lecithin":    2.00,
-  "Spirulina":       20.00,
+  "Pistachio Paste": 14.34,
+  "Hazelnut Butter": 6.53,
+  "Matcha Powder":   19.50,
+  "Cocoa Butter":    6.59,
+  "Sea Salt":        8.45,
+  "Soy Lecithin":    3.10,
+  "Spirulina":       11.88,
 };
 
-const DEFAULT_TOLLING = 1.45;
-const DEFAULT_PACKAGING = 0.65;
+const DEFAULT_TOLLING = 5.20;
+const DEFAULT_PACKAGING = 2.52;
 
 function COGSSimulatorTab() {
   const [prices, setPrices] = useState({ ...DEFAULT_PRICES });
@@ -2848,12 +2851,13 @@ const PROC_SKUS: string[] = ["XD","PW","HM","WM","WD","Matcha","DS","VS","CS"];
 const PROC_SKU_LABEL: Record<string,string> = {
   XD:"Extra Dark", PW:"Pistachio & White", HM:"Hazelnut & Milk",
   WM:"White & Milk", WD:"White & Dark", Matcha:"Matcha & White",
-  DS:"Strawberry Vainilla", VS:"VS (TBD)", CS:"Strawberry Caramel",
+  DS:"Extra Dark Straw", VS:"Vanilla Straw", CS:"Caramel Straw",
 };
 const RAW_MATS = [
   "IQF Raspberries","Choc Extra Dark (Revere 70%)","Choc Dark (Duluth)","Choc Milk (Valcour)",
   "Choc White (Corinthian)","Cocoa Butter","Hazelnut Butter","Pistachio Paste",
   "Matcha Powder","Spirulina","Sea Salt","Soy Lecithin",
+  "Strawberry","Caramel coating","Vanilla","Coconut Oil",
 ];
 // Only SKUs with confirmed packaging get Cup/Lid entries
 const PACK_SKUS = PROC_SKUS;
@@ -2877,7 +2881,9 @@ const BOM_QTY: Record<string, Record<string, number>> = (()=>{
     Matcha: { "IQF Raspberries":1.159794, "Choc White (Corinthian)":1.363067, "Cocoa Butter":0.025773, "Matcha Powder":0.022680, "Sea Salt":0.003557, "Soy Lecithin":0.002448 },
     // Confirmed new flavors — recipe not finalized yet, starts at 0 (editable in BOM + COGS, or via
     // "Upload new BOM for everyone" once the real recipe is ready).
-    DS: {}, VS: {}, CS: {},
+    DS: { "Strawberry":1.25, "Choc Extra Dark (Revere 70%)":1.32 },
+    VS: { "Strawberry":1.25, "Choc White (Corinthian)":1.31, "Vanilla":0.01 },
+    CS: { "Strawberry":1.25, "Caramel coating":1.13, "Coconut Oil":0.19 },
   };
   for (const s of PACK_SKUS) {
     b[s] = b[s] || {};
@@ -2891,8 +2897,8 @@ const BOM_QTY: Record<string, Record<string, number>> = (()=>{
 
 const DEFAULT_SCRAP: Record<string,number> = (()=>{
   const o:Record<string,number>={};
-  for (const m of RAW_MATS) o[m] = m==="IQF Raspberries" ? 25
-    : ["Choc Dark (Duluth)","Choc Milk (Valcour)","Choc White (Corinthian)"].includes(m) ? 20 : 10;
+  for (const m of RAW_MATS) o[m] = ["IQF Raspberries","Strawberry"].includes(m) ? 20
+    : ["Hazelnut Butter","Pistachio Paste"].includes(m) ? 30 : 10;
   for (const m of PACK_MATS) o[m] = 2;
   return o;
 })();
@@ -2907,10 +2913,11 @@ const DEFAULT_LEAD_MAT: Record<string,number> = (()=>{
   return o;
 })();
 const RAW_PRICES: Record<string,number> = {
-  "IQF Raspberries":2.91,"Choc Extra Dark (Revere 70%)":5.50,"Choc Dark (Duluth)":4.88,
-  "Choc Milk (Valcour)":5.20,"Choc White (Corinthian)":3.20,"Cocoa Butter":6.50,
-  "Hazelnut Butter":12.20,"Pistachio Paste":17.23,"Matcha Powder":19.50,
+  "IQF Raspberries":2.89,"Choc Extra Dark (Revere 70%)":4.40,"Choc Dark (Duluth)":3.544,
+  "Choc Milk (Valcour)":3.70,"Choc White (Corinthian)":3.40,"Cocoa Butter":6.59,
+  "Hazelnut Butter":6.527,"Pistachio Paste":14.34,"Matcha Powder":19.50,
   "Spirulina":11.88,"Sea Salt":8.45,"Soy Lecithin":3.10,
+  "Strawberry":1.50,"Caramel coating":6.381,"Vanilla":54.668,"Coconut Oil":2.00,
 };
 const DEFAULT_ING_PRICES: Record<string,number> = (()=>{
   const o:Record<string,number>={...RAW_PRICES};
@@ -2923,6 +2930,7 @@ const RAW_PACK: Record<string,number> = {
   "Choc Milk (Valcour)":1100,"Choc White (Corinthian)":1100,"Cocoa Butter":1100,
   "Hazelnut Butter":550,"Pistachio Paste":550,"Matcha Powder":44,
   "Spirulina":55,"Sea Salt":55,"Soy Lecithin":55,
+  "Strawberry":22,"Caramel coating":550,"Vanilla":55,"Coconut Oil":55,
 };
 const ING_PACK_SIZES: Record<string,number> = (()=>{
   const o:Record<string,number>={...RAW_PACK};
