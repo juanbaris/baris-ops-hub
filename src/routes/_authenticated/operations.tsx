@@ -2939,6 +2939,19 @@ const ING_PACK_SIZES: Record<string,number> = (()=>{
 })();
 const SKU_MIX_PCT: Record<string,number> = {XD:0.27,PW:0.20,HM:0.19,WM:0.06,WD:0.05,Matcha:0.01,DS:0.08,VS:0.00,CS:0.08};
 
+// Budget 2027 production schedule (cases per month, Jan-Dec)
+const BUDGET_2027_PROD_SCHEDULE: Record<string, number[]> = {
+  XD:     [8670, 0, 3060, 0, 4500, 0, 0, 5000, 0, 5100, 0, 5100],
+  PW:     [0, 0, 0, 3315, 0, 3315, 0, 0, 4590, 0, 0, 0],
+  HM:     [0, 5100, 0, 4590, 0, 0, 4590, 0, 0, 5250, 0, 0],
+  WM:     [0, 3570, 0, 0, 0, 0, 0, 0, 2550, 0, 0, 0],
+  WD:     [0, 3315, 0, 0, 0, 0, 0, 2550, 0, 0, 0, 0],
+  Matcha: [0, 0, 0, 0, 0, 0, 2550, 0, 0, 0, 0, 0],
+  CS:     [6120, 0, 0, 0, 4590, 0, 4590, 0, 0, 0, 5100, 0],
+  DS:     [6120, 0, 3570, 0, 0, 4500, 0, 0, 0, 0, 3000, 0],
+  VS:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+};
+
 // Maps an IP Summary material name → Procurement material name (to pull current stock from I&P).
 const IP_TO_PROC_MAT: Record<string,string> = {
   "IQF Rasp":"IQF Raspberries",
@@ -3018,6 +3031,16 @@ const CURRENT_OPS_MONTH_IDX = (() => {
   const idx = FORECAST_KEYS_OPS.findIndex(k => k >= cmk);
   return idx >= 0 ? idx : 0;
 })();
+
+function defaultProductionPlan(): Record<string,number[]> {
+  return Object.fromEntries(SKUS.map(s=>[
+    s,
+    FORECAST_KEYS_OPS.map(key => {
+      const [year, month] = key.split("-");
+      return year === "2027" ? BUDGET_2027_PROD_SCHEDULE[s]?.[Number(month)-1] ?? 0 : 0;
+    }),
+  ]));
+}
 
 function buildOpsForecast(bySkuMonthKey: Record<string, Record<string, number>>, procSkuList?: string[]): Record<string, number[]> {
   const skuList = procSkuList ?? SKUS;
@@ -3928,7 +3951,7 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
   const [showSkuMins, setShowSkuMins] = useState(false);
   // ─── Production Plan: Supabase is source of truth, localStorage is unsaved draft ───
   const [manualProd, setManualProd] = useState<Record<string,number[]>>(
-    () => Object.fromEntries(SKUS.map(s=>[s, FORECAST_MONTHS_OPS.map(()=>0)]))
+    () => defaultProductionPlan()
   );
   const [prodPlanDirty, setProdPlanDirty] = useState(false);
   const [prodPlanLoaded, setProdPlanLoaded] = useState(false);
@@ -3942,7 +3965,7 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
   useEffect(() => {
     (async () => {
       try {
-        let base = Object.fromEntries(SKUS.map(s=>[s, FORECAST_MONTHS_OPS.map(()=>0)]));
+        let base = defaultProductionPlan();
         const { data } = await (supabase.from("ops_published" as any) as any).select("value, published_at").eq("key", "production_plan").maybeSingle();
         if (data?.value && typeof data.value === "object" && Object.keys(data.value).length > 0) {
           const raw = data.value as Record<string, number[]>;

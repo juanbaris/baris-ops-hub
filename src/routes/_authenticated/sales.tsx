@@ -154,6 +154,16 @@ function RealMonthlyTab({actuals,loading}:{actuals:Record<string,MonthActual>;lo
 // ─── Summary Tab ──────────────────────────────────────────────────────────────
 function SummaryTab({forecast,scenario,reals,history,openByLabel={},committedCount=0}:{forecast:any[];scenario:string;reals:Record<string,number>;history:HistRow[];openByLabel?:Record<string,{revenue:number;cases:number;orders:number}>;committedCount?:number}) {
   const mainCanvas = useRef<HTMLCanvasElement>(null);
+  const budget2027MonthlyCases = useMemo(() => {
+    try {
+      const R = runBudget();
+      const pnl = budgetPnL(R);
+      // grossSales is in dollars, convert to cases: cases = gross / 37
+      return pnl.grossSales.map((gs: number) => Math.round(gs / 37));
+    } catch {
+      return null;
+    }
+  }, []);
   useEffect(()=>{
     if(!mainCanvas.current||!window.Chart) return;
     const existing = (mainCanvas.current as any)._chart;
@@ -199,13 +209,30 @@ function SummaryTab({forecast,scenario,reals,history,openByLabel={},committedCou
         {label:"Open orders",     data:openVals,     backgroundColor:"#F59E0B",              stack:"cases",borderRadius:3},
         {label:"Forecast",        data:remainingVals,backgroundColor:"rgba(163,34,74,0.45)", stack:"cases",borderRadius:3},
         {type:"line",label:"Budget",data:budgetVals,borderColor:"#9CA3AF",borderDash:[4,3],pointRadius:3,fill:false,tension:0.3},
+        ...(budget2027MonthlyCases ? [{
+          type: "line" as const,
+          label: "Budget 2027",
+          data: allMonths.map(label => {
+            const [mo, yr] = label.split(" ");
+            if (yr !== "2027") return null;
+            const mi = MONTHS_SHORT.indexOf(mo);
+            return mi >= 0 ? budget2027MonthlyCases[mi] : null;
+          }),
+          borderColor: "#A3224A",
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: "#A3224A",
+          fill: false,
+          tension: 0.3,
+          spanGaps: false,
+        }] : []),
       ]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
         scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:(v:number)=>v.toLocaleString()}}}
       }
     });
     (mainCanvas.current as any)._chart = chart;
-  },[forecast,reals,history,openByLabel]);
+  },[forecast,reals,history,openByLabel,budget2027MonthlyCases]);
 
   const totalFcst=forecast.reduce((s,f)=>s+f.totalCases,0);
   const totalRev=forecast.reduce((s,f)=>s+f.revenue,0);
@@ -235,6 +262,7 @@ function SummaryTab({forecast,scenario,reals,history,openByLabel={},committedCou
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{backgroundColor:"#F59E0B"}}/>Open orders</span>
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{backgroundColor:"rgba(163,34,74,0.45)"}}/>Forecast remaining</span>
           <span className="flex items-center gap-1.5"><span className="w-4 h-0 border-t-2 border-dashed" style={{borderColor:"#9CA3AF"}}/>Budget</span>
+          {budget2027MonthlyCases && <span className="flex items-center gap-1.5"><span className="w-4 h-0 border-t-2" style={{borderColor:"#A3224A"}}/>Budget 2027 engine</span>}
         </div>
         <div style={{height:280}}><canvas ref={mainCanvas}/></div>
         {committedCount>0 && (
