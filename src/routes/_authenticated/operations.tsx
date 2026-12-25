@@ -2952,6 +2952,61 @@ const BUDGET_2027_PROD_SCHEDULE: Record<string, number[]> = {
   VS:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 
+// Budget 2027 IP Forecast POs (51 purchase orders from Master Budget)
+const BUDGET_2027_IP_POS: Omit<IPForecastPO, "id">[] = [
+  { material:"Choc White (Corinthian)", qty:29590, matCost:88188.9, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Choc Extra Dark (Revere 70%)", qty:20000, matCost:66400, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Choc Milk (Valcour)", qty:10000, matCost:30100, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Caramel coating", qty:11023, matCost:70337.76, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Choc White (Corinthian)", qty:12000, matCost:36820, freight:0, mBuy:"2026-12", mRecv:"2027-01", mPay:"2027-01", ordered:true },
+  { material:"Choc Dark (Duluth)", qty:4000, matCost:14175, freight:0, mBuy:"2026-12", mRecv:"2027-01", mPay:"2027-02", ordered:true },
+  { material:"Choc Extra Dark (Revere 70%)", qty:10000, matCost:42937.5, freight:0, mBuy:"2026-12", mRecv:"2027-01", mPay:"2027-02", ordered:true },
+  { material:"Choc Milk (Valcour)", qty:2000, matCost:6007.5, freight:0, mBuy:"2026-12", mRecv:"2027-01", mPay:"2027-02", ordered:true },
+  { material:"Cocoa Butter", qty:2200, matCost:13398, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Hazelnut Butter", qty:3168, matCost:20677.6, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Coconut Oil", qty:4400, matCost:8800, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Pistachio Paste", qty:2880, matCost:41300, freight:0, mBuy:"2026-12", mRecv:"2027-01", mPay:"2027-02", ordered:true },
+  { material:"Vanilla", qty:88, matCost:4810.81, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"IQF Raspberries", qty:36000, matCost:96840, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Strawberry", qty:39600, matCost:54604, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Sealers (Momar)", qty:405000, matCost:8741, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Master Cases (8u)", qty:30000, matCost:16800, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-12", ordered:true },
+  { material:"Cup - Extra Dark", qty:8900, matCost:775.19, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - White & Dark", qty:6550, matCost:570.51, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - White & Milk", qty:7000, matCost:609.7, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - Hazelnut & Milk", qty:31650, matCost:2756.72, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - Pistachio & White", qty:8000, matCost:696.8, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - Matcha & White", qty:12000, matCost:1045.2, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - Extra Dark", qty:18150, matCost:1617.17, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - White & Dark", qty:3300, matCost:294.03, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - White & Milk", qty:3300, matCost:294.03, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - Hazelnut & Milk", qty:21450, matCost:1911.2, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - Pistachio & White", qty:16500, matCost:1470.15, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Lid - Matcha & White", qty:23100, matCost:2058.21, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2026-11", ordered:true },
+  { material:"Cup - Extra Dark", qty:61000, matCost:5507.48, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - Pistachio & White", qty:36000, matCost:3250.32, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - Hazelnut & Milk", qty:36000, matCost:3250.32, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - White & Milk", qty:30800, matCost:2780.83, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - White & Dark", qty:30800, matCost:2780.83, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - Extra Dark Straw", qty:61000, matCost:5507.48, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - Caramel Straw", qty:61000, matCost:5507.48, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Cup - Vanilla Straw", qty:46200, matCost:4171.24, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - Extra Dark Straw", qty:56000, matCost:4729.19, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - Caramel Straw", qty:56000, matCost:4729.19, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - Vanilla Straw", qty:50000, matCost:4222.49, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - Extra Dark", qty:54000, matCost:4560.29, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - White & Milk", qty:24000, matCost:2026.8, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"Lid - White & Dark", qty:24000, matCost:2026.8, freight:0, mBuy:"2026-12", mRecv:"2026-12", mPay:"2027-01", ordered:true },
+  { material:"IQF Raspberries", qty:20000, matCost:57800, freight:0, mBuy:"2027-01", mRecv:"2027-02", mPay:"2027-02", ordered:false },
+  { material:"IQF Raspberries", qty:20000, matCost:57800, freight:0, mBuy:"2027-01", mRecv:"2027-02", mPay:"2027-03", ordered:false },
+  { material:"IQF Raspberries", qty:20000, matCost:57800, freight:0, mBuy:"2027-05", mRecv:"2027-06", mPay:"2027-05", ordered:false },
+  { material:"IQF Raspberries", qty:20000, matCost:57800, freight:0, mBuy:"2027-05", mRecv:"2027-06", mPay:"2027-07", ordered:false },
+  { material:"Strawberry", qty:26250, matCost:42000, freight:0, mBuy:"2027-05", mRecv:"2027-06", mPay:"2027-05", ordered:false },
+  { material:"Strawberry", qty:26250, matCost:42000, freight:0, mBuy:"2027-05", mRecv:"2027-06", mPay:"2027-07", ordered:false },
+  { material:"IQF Raspberries", qty:80000, matCost:231200, freight:0, mBuy:"2027-01", mRecv:"2027-02", mPay:"2027-03", ordered:true },
+  { material:"Strawberry", qty:48000, matCost:72000, freight:0, mBuy:"2027-01", mRecv:"2027-02", mPay:"2027-03", ordered:true },
+];
+
 // Maps an IP Summary material name → Procurement material name (to pull current stock from I&P).
 const IP_TO_PROC_MAT: Record<string,string> = {
   "IQF Rasp":"IQF Raspberries",
@@ -4050,12 +4105,17 @@ function ProcurementTab({ movements, orders, baseline, ipMovements, onAdded }: {
     (async () => {
       try {
         const { data } = await supabase.from("ops_forecast_po" as any).select("*").order("id");
-        if (data) setIpForecastPOs(data.map((r: any) => ({
-          id: r.id, material: r.material, qty: Number(r.qty) || 0,
-          matCost: Number(r.mat_cost) || 0, freight: Number(r.freight) || 0,
-          mBuy: r.month_buy ?? "", mRecv: r.month_receive ?? "", mPay: r.month_pay ?? "",
-          ordered: !!r.ordered,
-        })));
+        if (data && data.length > 0) {
+          setIpForecastPOs(data.map((r: any) => ({
+            id: r.id, material: r.material, qty: Number(r.qty) || 0,
+            matCost: Number(r.mat_cost) || 0, freight: Number(r.freight) || 0,
+            mBuy: r.month_buy ?? "", mRecv: r.month_receive ?? "", mPay: r.month_pay ?? "",
+            ordered: !!r.ordered,
+          })));
+        } else {
+          // No saved POs — load Budget 2027 defaults with synthetic IDs
+          setIpForecastPOs(BUDGET_2027_IP_POS.map((po, i) => ({ ...po, id: -(i + 1) })));
+        }
       } catch (e) { console.error("Failed to load forecast POs:", e); }
       setIpPoLoading(false);
     })();
